@@ -1,313 +1,605 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Portal EE Cônego Luiz Giarola Carlos</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap');
-        body { font-family: 'Inter', sans-serif; }
-        .bg-mg { background-color: #b91c1c; }
-        .text-mg { color: #b91c1c; }
-        .card-shadow { box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05); }
-        
-        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
-        .calendar-day { min-height: 80px; transition: all 0.2s; }
-        .has-event { border-top: 3px solid #2563eb; background-color: #eff6ff; }
-    </style>
-</head>
-<body class="bg-slate-50 min-h-screen">
+import React, { useState, useEffect, useMemo } from 'react';
+import { 
+  LayoutDashboard, 
+  ClipboardList, 
+  UserCheck, 
+  AlertTriangle, 
+  Users, 
+  FileText, 
+  LogOut, 
+  Plus, 
+  Send, 
+  Printer, 
+  CheckCircle,
+  Clock,
+  ExternalLink,
+  Search,
+  Menu,
+  X,
+  ShieldCheck,
+  GraduationCap,
+  MessageSquare,
+  FileSpreadsheet,
+  History,
+  AlertCircle
+} from 'lucide-react';
 
-    <!-- Cabeçalho -->
-    <header class="bg-white border-b-4 border-mg sticky top-0 z-50 px-6 py-4 shadow-sm">
-        <div class="container mx-auto flex justify-between items-center">
-            <div class="flex items-center gap-4 cursor-pointer" onclick="showView('home')">
-                <div class="bg-mg p-2 rounded-lg text-white">
-                    <i data-lucide="graduation-cap" class="w-8 h-8"></i>
-                </div>
-                <div>
-                    <h1 class="text-xl font-black uppercase tracking-tighter leading-none">EE CÔNEGO LUIZ GIAROLA CARLOS</h1>
-                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-1">SRE BARBACENA • MINAS GERAIS</p>
-                </div>
+// --- CONFIGURAÇÕES E CONSTANTES ---
+const ESCOLA_NOME = "E.E. Cônego Luiz Giarola Carlos";
+const WHATSAPP_INSTITUCIONAL = "55323352921";
+
+// --- COMPONENTES DE INTERFACE (UI) ---
+
+const Button = ({ children, onClick, variant = "primary", className = "", type = "button", disabled = false }) => {
+  const variants = {
+    primary: "bg-blue-700 hover:bg-blue-800 text-white shadow-sm",
+    secondary: "bg-slate-100 hover:bg-slate-200 text-slate-700",
+    danger: "bg-red-600 hover:bg-red-700 text-white",
+    success: "bg-emerald-600 hover:bg-emerald-700 text-white",
+    outline: "border border-blue-700 text-blue-700 hover:bg-blue-50"
+  };
+  return (
+    <button 
+      type={type}
+      disabled={disabled}
+      onClick={onClick} 
+      className={`px-4 py-2 rounded-lg font-medium transition-all flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50 ${variants[variant]} ${className}`}
+    >
+      {children}
+    </button>
+  );
+};
+
+const Card = ({ title, children, className = "", subtitle = "" }) => (
+  <div className={`bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden ${className}`}>
+    {(title || subtitle) && (
+      <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/50">
+        {title && <h3 className="text-lg font-bold text-slate-800">{title}</h3>}
+        {subtitle && <p className="text-xs text-slate-500 mt-1 uppercase tracking-wider">{subtitle}</p>}
+      </div>
+    )}
+    <div className="p-6">{children}</div>
+  </div>
+);
+
+const Badge = ({ children, status }) => {
+  const styles = {
+    PENDENTE: "bg-amber-100 text-amber-700 border-amber-200",
+    EM_ANDAMENTO: "bg-blue-100 text-blue-700 border-blue-200",
+    CONCLUIDO: "bg-emerald-100 text-emerald-700 border-emerald-200",
+    URGENTE: "bg-red-100 text-red-700 border-red-200",
+    NORMAL: "bg-slate-100 text-slate-600 border-slate-200",
+    DIRECAO: "bg-purple-100 text-purple-700 border-purple-200",
+    PEDAGOGICO: "bg-indigo-100 text-indigo-700 border-indigo-200",
+    PROFESSOR: "bg-sky-100 text-sky-700 border-sky-200",
+  };
+  return (
+    <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${styles[status] || styles.NORMAL}`}>
+      {children || status}
+    </span>
+  );
+};
+
+// --- APLICAÇÃO PRINCIPAL ---
+
+export default function App() {
+  const [user, setUser] = useState(null); 
+  const [view, setView] = useState('dashboard');
+  const [isSidebarOpen, setSidebarOpen] = useState(true);
+
+  // Estados Globais (Simulando Banco de Dados)
+  const [orders, setOrders] = useState([
+    { id: '1', numero: '2024001', tipo: 'Troca de lâmpadas', setor: 'Sala 05', status: 'PENDENTE', data: '2024-05-10', responsavel: 'Manutenção' },
+    { id: '2', numero: '2024002', tipo: 'Emissão de Histórico', setor: 'Secretaria', status: 'CONCLUIDO', data: '2024-05-11', responsavel: 'Ana' }
+  ]);
+
+  const [alerts, setAlerts] = useState([
+    { id: '1', aluno: 'Carlos Eduardo', turma: '2º Ano C', tipo: 'Comportamento', urgencia: 'ALTA', importancia: 'ALTA', status: 'PENDENTE', professor: 'Marcos' },
+    { id: '2', aluno: 'Julia Mendes', turma: '9º Ano B', tipo: 'Aprendizagem', urgencia: 'BAIXA', importancia: 'ALTA', status: 'EM_ANALISE', professor: 'Célia' }
+  ]);
+
+  // --- LÓGICA DE LOGIN ---
+  const handleLogin = (e) => {
+    e.preventDefault();
+    const login = e.target.login.value;
+    const password = e.target.password.value;
+
+    // LOGIN DA GESTÃO ATUALIZADO: 31015334
+    if (login === "31015334" && password === "142021") {
+      setUser({ id: '1', name: 'Gestão Escolar', role: 'DIRECAO', masp: '31015334', approved: true });
+    } else {
+      // Mock para outros perfis para teste rápido
+      if (login === "ped") setUser({ id: '2', name: 'Equipe Pedagógica', role: 'PEDAGOGICO', masp: '0000', approved: true });
+      else if (login === "pro") setUser({ id: '3', name: 'Professor Titular', role: 'PROFESSOR', masp: '1111', approved: true });
+      else alert("Login: 31015334 | Senha: 142021");
+    }
+  };
+
+  // --- MÓDULOS DE CONTEÚDO ---
+
+  const Dashboard = () => {
+    const counts = {
+      os: orders.filter(o => o.status !== 'CONCLUIDO').length,
+      alerts: alerts.filter(a => a.status === 'PENDENTE').length,
+      critical: alerts.filter(a => a.urgencia === 'ALTA' && a.importancia === 'ALTA').length
+    };
+
+    return (
+      <div className="space-y-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <Card className="border-l-4 border-blue-600">
+            <div className="flex justify-between items-center">
+              <div>
+                <p className="text-xs font-bold text-slate-400 uppercase">OS em Aberto</p>
+                <h2 className="text-3xl font-black text-slate-800">{counts.os}</h2>
+              </div>
+              <ClipboardList className="text-blue-200" size={40} />
             </div>
-            <div id="user-info" class="hidden flex items-center gap-4">
-                <div class="flex flex-col items-end">
-                    <span id="user-display-name" class="text-xs font-bold uppercase text-gray-500 bg-gray-100 px-3 py-1 rounded-full"></span>
-                    <span id="user-role-badge" class="text-[8px] font-black uppercase tracking-widest text-mg mt-1"></span>
-                </div>
-                <button onclick="logout()" class="text-red-600 hover:text-red-800 transition-transform active:scale-95">
-                    <i data-lucide="log-out" class="w-5 h-5"></i>
-                </button>
+          </Card>
+          <Card className="border-l-4 border-red-600">
+            <div className="flex justify-between items-center">
+              <div>
+                <p className="text-xs font-bold text-slate-400 uppercase">Alertas Críticos</p>
+                <h2 className="text-3xl font-black text-slate-800">{counts.critical}</h2>
+              </div>
+              <AlertCircle className="text-red-200" size={40} />
             </div>
+          </Card>
+          <Card className="border-l-4 border-emerald-600">
+            <div className="flex justify-between items-center">
+              <div>
+                <p className="text-xs font-bold text-slate-400 uppercase">Alertas Totais</p>
+                <h2 className="text-3xl font-black text-slate-800">{counts.alerts}</h2>
+              </div>
+              <MessageSquare className="text-emerald-200" size={40} />
+            </div>
+          </Card>
         </div>
-    </header>
 
-    <main class="container mx-auto px-4 py-8">
-        
-        <!-- HOME - Seleção de Perfil -->
-        <section id="view-home" class="max-w-4xl mx-auto py-12">
-            <div class="text-center mb-16">
-                <h2 class="text-4xl font-black text-slate-800 mb-4 uppercase tracking-tighter">Portal de Gestão Integrada</h2>
-                <p class="text-slate-500 font-medium italic">Selecione o seu perfil de acesso</p>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <Card title="Matriz de Eisenhower" subtitle="Classificação de Prioridades" className="lg:col-span-2">
+            <div className="grid grid-cols-2 gap-3 h-80">
+              <div className="bg-red-50/50 border-2 border-dashed border-red-100 rounded-xl p-4 flex flex-col items-center justify-center relative group">
+                <div className="absolute top-2 left-2 px-2 py-0.5 bg-red-600 text-white text-[8px] font-bold rounded">DO (FAÇA AGORA)</div>
+                <h4 className="text-red-900 font-black text-xl">{alerts.filter(a => a.urgencia === 'ALTA' && a.importancia === 'ALTA').length}</h4>
+                <p className="text-[10px] text-red-700 font-medium">Urgente & Importante</p>
+              </div>
+              <div className="bg-orange-50/50 border-2 border-dashed border-orange-100 rounded-xl p-4 flex flex-col items-center justify-center relative">
+                <div className="absolute top-2 left-2 px-2 py-0.5 bg-orange-500 text-white text-[8px] font-bold rounded">SCHEDULE (AGENDAR)</div>
+                <h4 className="text-orange-900 font-black text-xl">{alerts.filter(a => a.urgencia === 'BAIXA' && a.importancia === 'ALTA').length}</h4>
+                <p className="text-[10px] text-orange-700 font-medium">Não Urgente & Importante</p>
+              </div>
+              <div className="bg-amber-50/50 border-2 border-dashed border-amber-100 rounded-xl p-4 flex flex-col items-center justify-center relative">
+                <div className="absolute top-2 left-2 px-2 py-0.5 bg-amber-500 text-white text-[8px] font-bold rounded">DELEGATE (DELEGAR)</div>
+                <h4 className="text-amber-900 font-black text-xl">{alerts.filter(a => a.urgencia === 'ALTA' && a.importancia === 'BAIXA').length}</h4>
+                <p className="text-[10px] text-amber-700 font-medium">Urgente & Não Importante</p>
+              </div>
+              <div className="bg-slate-50 border-2 border-dashed border-slate-200 rounded-xl p-4 flex flex-col items-center justify-center relative">
+                <div className="absolute top-2 left-2 px-2 py-0.5 bg-slate-400 text-white text-[8px] font-bold rounded">ELIMINATE (ELIMINAR)</div>
+                <h4 className="text-slate-900 font-black text-xl">{alerts.filter(a => a.urgencia === 'BAIXA' && a.importancia === 'BAIXA').length}</h4>
+                <p className="text-[10px] text-slate-700 font-medium">Não Urgente & Não Importante</p>
+              </div>
             </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div onclick="showView('login-direcao')" class="bg-white p-10 rounded-[2.5rem] card-shadow border border-gray-100 hover:border-mg transition-all cursor-pointer group">
-                    <div class="bg-red-50 w-16 h-16 rounded-2xl flex items-center justify-center mb-6 group-hover:bg-mg transition-colors text-mg group-hover:text-white">
-                        <i data-lucide="shield-check" class="w-8 h-8"></i>
-                    </div>
-                    <h3 class="text-2xl font-bold mb-2 text-slate-800 uppercase tracking-tight">Direção e Gestão</h3>
-                    <p class="text-gray-500 text-sm">Aprovações, Comunicados e Ordens de Serviço.</p>
-                </div>
-                <div onclick="showView('login-professor')" class="bg-white p-10 rounded-[2.5rem] card-shadow border border-gray-100 hover:border-blue-600 transition-all cursor-pointer group">
-                    <div class="bg-blue-50 w-16 h-16 rounded-2xl flex items-center justify-center mb-6 group-hover:bg-blue-600 transition-colors text-blue-600 group-hover:text-white">
-                        <i data-lucide="users" class="w-8 h-8"></i>
-                    </div>
-                    <h3 class="text-2xl font-bold mb-2 text-slate-800 uppercase tracking-tight">Corpo Docente</h3>
-                    <p class="text-gray-500 text-sm">Acesso ao Módulo, Alertas e Impressão.</p>
-                </div>
+          </Card>
+          
+          <Card title="Status de Acesso" subtitle="Aprovação de Perfis">
+            <div className="space-y-4">
+               <div className="flex items-center justify-between text-sm p-2 bg-slate-50 rounded">
+                 <span className="font-medium">Direção</span>
+                 <Badge status="CONCLUIDO">Ativo</Badge>
+               </div>
+               <div className="flex items-center justify-between text-sm p-2 bg-slate-50 rounded">
+                 <span className="font-medium">Pedagógico</span>
+                 <span className="text-xs text-slate-400">03 pendentes</span>
+               </div>
+               <div className="flex items-center justify-between text-sm p-2 bg-slate-50 rounded">
+                 <span className="font-medium">Professores</span>
+                 <span className="text-xs text-slate-400">12 pendentes</span>
+               </div>
+               <Button variant="outline" className="w-full text-xs" onClick={() => setView('direcao')}>Ir para Gestão de Acessos</Button>
             </div>
-        </section>
-
-        <!-- LOGIN PROFESSOR -->
-        <section id="view-login-professor" class="hidden max-w-md mx-auto py-10">
-            <div class="bg-white p-10 rounded-[2.5rem] card-shadow text-center">
-                <i data-lucide="user-square" class="w-12 h-12 mx-auto mb-6 text-blue-600"></i>
-                <h2 class="text-2xl font-black uppercase mb-8">Login Professor</h2>
-                <form id="form-prof-login" class="space-y-4">
-                    <input type="text" id="login-prof-masp" placeholder="MASP" class="w-full px-6 py-4 rounded-2xl bg-gray-50 border outline-none" required>
-                    <input type="password" id="login-prof-pass" placeholder="Senha" class="w-full px-6 py-4 rounded-2xl bg-gray-50 border outline-none" required>
-                    <button type="submit" class="w-full bg-blue-600 text-white font-bold py-4 rounded-2xl uppercase shadow-lg shadow-blue-200">Entrar</button>
-                    <div class="pt-4 border-t border-gray-100 mt-4">
-                        <p class="text-[10px] text-gray-400 font-bold uppercase mb-2">Novo por aqui?</p>
-                        <button type="button" onclick="showView('cadastro-professor')" class="text-blue-600 text-xs font-bold uppercase hover:underline">Cadastrar Novo Professor</button>
-                    </div>
-                    <button type="button" onclick="showView('home')" class="text-gray-400 text-[11px] font-bold uppercase block mx-auto mt-4">Voltar</button>
-                </form>
-            </div>
-        </section>
-
-        <!-- CADASTRO PROFESSOR -->
-        <section id="view-cadastro-professor" class="hidden max-w-md mx-auto py-10">
-            <div class="bg-white p-10 rounded-[2.5rem] card-shadow text-center">
-                <i data-lucide="user-plus" class="w-12 h-12 mx-auto mb-6 text-green-600"></i>
-                <h2 class="text-2xl font-black uppercase mb-2">Novo Cadastro</h2>
-                <p class="text-xs text-gray-400 mb-8 font-medium italic">Parametrize seu acesso ao módulo</p>
-                <form id="form-prof-cadastro" class="space-y-4 text-left">
-                    <div>
-                        <label class="text-[10px] font-black uppercase text-gray-400 ml-4 mb-1 block">Nome Completo</label>
-                        <input type="text" id="reg-nome" placeholder="Ex: Maria Silva" class="w-full px-6 py-4 rounded-2xl bg-gray-50 border outline-none" required>
-                    </div>
-                    <div>
-                        <label class="text-[10px] font-black uppercase text-gray-400 ml-4 mb-1 block">MASP</label>
-                        <input type="text" id="reg-masp" placeholder="0000000-0" class="w-full px-6 py-4 rounded-2xl bg-gray-50 border outline-none" required>
-                    </div>
-                    <div>
-                        <label class="text-[10px] font-black uppercase text-gray-400 ml-4 mb-1 block">Senha de Acesso</label>
-                        <input type="password" id="reg-pass" placeholder="Crie uma senha" class="w-full px-6 py-4 rounded-2xl bg-gray-50 border outline-none" required>
-                    </div>
-                    <button type="submit" class="w-full bg-green-600 text-white font-bold py-4 rounded-2xl uppercase shadow-lg shadow-green-100 mt-4">Finalizar Cadastro</button>
-                    <button type="button" onclick="showView('login-professor')" class="text-gray-400 text-[11px] font-bold uppercase block mx-auto mt-4 text-center w-full">Cancelar</button>
-                </form>
-            </div>
-        </section>
-
-        <!-- DASHBOARD PROFESSOR -->
-        <section id="view-professor" class="hidden space-y-8">
-            <div class="bg-blue-600 text-white p-10 rounded-[3rem] shadow-xl flex flex-col md:flex-row justify-between items-center gap-6">
-                <div class="text-center md:text-left">
-                    <h2 class="text-4xl font-black uppercase tracking-tighter italic">Espaço Docente</h2>
-                    <p class="opacity-80 font-medium italic">Bem-vindo(a) ao seu painel de apoio pedagógico</p>
-                </div>
-            </div>
-            
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-                <div class="lg:col-span-8 space-y-8">
-                    <!-- CALENDÁRIO -->
-                    <div class="bg-white p-8 rounded-[2.5rem] border card-shadow">
-                        <div class="flex justify-between items-center mb-8">
-                            <h3 class="text-xl font-black uppercase flex items-center gap-2">
-                                <i data-lucide="calendar-days" class="text-blue-600"></i> Cronograma de Módulo
-                            </h3>
-                            <div class="flex gap-2 text-[10px] font-bold uppercase">
-                                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-blue-600"></span> Módulo 17:15</span>
-                            </div>
-                        </div>
-
-                        <div class="bg-slate-50 rounded-3xl p-6 border border-slate-100">
-                            <h4 class="font-black text-slate-800 uppercase tracking-tighter mb-4 text-center">Março 2026</h4>
-                            <div class="calendar-grid border-l border-t border-slate-200 rounded-lg overflow-hidden bg-white">
-                                <div class="p-2 text-center text-[10px] font-black bg-slate-100 border-r border-b uppercase">D</div>
-                                <div class="p-2 text-center text-[10px] font-black bg-slate-100 border-r border-b uppercase">S</div>
-                                <div class="p-2 text-center text-[10px] font-black bg-slate-100 border-r border-b uppercase">T</div>
-                                <div class="p-2 text-center text-[10px] font-black bg-slate-100 border-r border-b uppercase">Q</div>
-                                <div class="p-2 text-center text-[10px] font-black bg-slate-100 border-r border-b uppercase">Q</div>
-                                <div class="p-2 text-center text-[10px] font-black bg-slate-100 border-r border-b uppercase">S</div>
-                                <div class="p-2 text-center text-[10px] font-black bg-slate-100 border-r border-b uppercase">S</div>
-                                
-                                <!-- Dias de Março/26 -->
-                                <div class="calendar-day p-2 border-r border-b text-slate-300">1</div>
-                                <div class="calendar-day p-2 border-r border-b">2</div>
-                                <div class="calendar-day p-2 border-r border-b">3</div>
-                                <div class="calendar-day p-2 border-r border-b">4</div>
-                                <div class="calendar-day p-2 border-r border-b">5</div>
-                                <div class="calendar-day p-2 border-r border-b">6</div>
-                                <div class="calendar-day p-2 border-r border-b">7</div>
-                                <div class="calendar-day p-2 border-r border-b">8</div>
-                                <div class="calendar-day p-2 border-r border-b has-event">
-                                    <span class="text-xs font-bold">9</span>
-                                    <div class="text-[7px] bg-blue-600 text-white p-1 rounded mt-1 font-black uppercase">MÓDULO</div>
-                                </div>
-                                <div class="calendar-day p-2 border-r border-b">10</div>
-                                <div class="calendar-day p-2 border-r border-b text-slate-400">...</div>
-                                <div class="calendar-day p-2 border-r border-b has-event">
-                                    <span class="text-xs font-bold">23</span>
-                                    <div class="text-[7px] bg-blue-600 text-white p-1 rounded mt-1 font-black uppercase">MÓDULO</div>
-                                </div>
-                                <!-- Mais dias omitidos para brevidade no exemplo -->
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Sistema de Alertas -->
-                    <div class="bg-white p-8 rounded-[2.5rem] border card-shadow">
-                        <div class="flex justify-between items-center mb-6">
-                            <h3 class="text-xl font-black uppercase flex items-center gap-2">
-                                <i data-lucide="bell-ring" class="text-red-500"></i> Registro de Ocorrência
-                            </h3>
-                        </div>
-                        <form id="form-alert-prof" class="space-y-4">
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <select id="alert-type" class="w-full p-4 bg-gray-50 border rounded-2xl outline-none font-bold text-sm" required>
-                                    <option value="">Tipo de Ocorrência</option>
-                                    <option value="Conflito">Conflito entre Alunos</option>
-                                    <option value="Saúde">Problema de Saúde</option>
-                                    <option value="Evasão">Alerta de Infrequência</option>
-                                </select>
-                                <input type="text" id="alert-aluno" placeholder="Nome do Aluno" class="w-full p-4 bg-gray-50 border rounded-2xl outline-none text-sm">
-                            </div>
-                            <textarea id="alert-obs" placeholder="Descreva o ocorrido..." rows="3" class="w-full p-4 bg-gray-50 border rounded-2xl outline-none text-sm" required></textarea>
-                            <button type="submit" class="w-full bg-red-600 text-white font-black py-4 rounded-2xl uppercase text-xs shadow-lg shadow-red-100 flex items-center justify-center gap-2">
-                                <i data-lucide="send" class="w-4 h-4"></i> Enviar Alerta à Gestão
-                            </button>
-                        </form>
-                    </div>
-                </div>
-
-                <!-- Barra Lateral -->
-                <div class="lg:col-span-4 space-y-8">
-                    <div class="bg-white p-8 rounded-[2.5rem] border card-shadow text-center">
-                        <div class="bg-slate-100 w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-6">
-                            <i data-lucide="printer" class="w-8 h-8 text-slate-800"></i>
-                        </div>
-                        <h3 class="text-lg font-black uppercase mb-2">Solicitar Impressão</h3>
-                        <a href="https://forms.gle/cFoS85SAny6owsGz5" target="_blank" class="block w-full bg-slate-900 text-white font-black py-4 rounded-2xl uppercase text-[10px] tracking-widest shadow-lg shadow-slate-200 mt-4">
-                            Acessar Formulário
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-    </main>
-
-    <!-- Modal de Sucesso -->
-    <div id="modal-success" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-        <div class="bg-white p-10 rounded-[3rem] max-w-sm w-full text-center card-shadow">
-            <div class="w-20 h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-6">
-                <i data-lucide="check-circle-2" class="w-10 h-10"></i>
-            </div>
-            <h3 class="text-2xl font-black uppercase mb-2">Concluído!</h3>
-            <p id="modal-msg" class="text-slate-500 text-sm mb-8"></p>
-            <button onclick="closeModal()" class="w-full bg-slate-900 text-white font-black py-4 rounded-2xl uppercase">Entendido</button>
+          </Card>
         </div>
+      </div>
+    );
+  };
+
+  const OSModule = () => (
+    <Card title="Ordens de Serviço" subtitle="Gestão de Manutenção e Administrativo">
+      <div className="flex flex-col md:flex-row justify-between gap-4 mb-6">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-2.5 text-slate-400" size={18} />
+          <input type="text" placeholder="Filtrar por nº OS ou setor..." className="pl-10 pr-4 py-2 border border-slate-200 rounded-lg w-full outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <Button onClick={() => alert("Formulário de Nova OS")}>
+          <Plus size={18} /> Criar OS
+        </Button>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-left">
+          <thead className="bg-slate-50 text-[10px] uppercase font-bold text-slate-400 tracking-wider">
+            <tr>
+              <th className="px-4 py-3">Nº OS</th>
+              <th className="px-4 py-3">Serviço</th>
+              <th className="px-4 py-3">Setor / Responsável</th>
+              <th className="px-4 py-3">Status</th>
+              <th className="px-4 py-3 text-right">Ações</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {orders.map(os => (
+              <tr key={os.id} className="hover:bg-slate-50/50 transition-colors">
+                <td className="px-4 py-4 text-sm font-bold text-blue-700">#{os.numero}</td>
+                <td className="px-4 py-4">
+                  <p className="text-sm font-semibold text-slate-800">{os.tipo}</p>
+                  <p className="text-[10px] text-slate-500">{os.data}</p>
+                </td>
+                <td className="px-4 py-4">
+                  <p className="text-sm text-slate-600">{os.setor}</p>
+                  <p className="text-[10px] text-slate-400 italic">Resp: {os.responsavel}</p>
+                </td>
+                <td className="px-4 py-4"><Badge status={os.status} /></td>
+                <td className="px-4 py-4 text-right">
+                  <div className="flex justify-end gap-1">
+                    <button className="p-2 text-slate-400 hover:text-blue-600 rounded-lg hover:bg-blue-50" title="Imprimir Relatório"><Printer size={16} /></button>
+                    <button className="p-2 text-slate-400 hover:text-emerald-600 rounded-lg hover:bg-emerald-50" title="Finalizar"><CheckCircle size={16} /></button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Card>
+  );
+
+  const NotificationsModule = () => {
+    const [formType, setFormType] = useState('PAIS');
+    
+    const sendWhatsApp = (e) => {
+      e.preventDefault();
+      const formData = new FormData(e.target);
+      const aluno = formData.get('aluno');
+      const motivo = formData.get('motivo');
+      const msg = `Escola Estadual Cônego Luiz Giarola Carlos informa: Prezado responsável, gostaríamos de tratar sobre o aluno(a) ${aluno}. Motivo: ${motivo}. Favor entrar em contato ou comparecer à escola.`;
+      window.open(`https://wa.me/${WHATSAPP_INSTITUCIONAL}?text=${encodeURIComponent(msg)}`, '_blank');
+    };
+
+    return (
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-1 space-y-4">
+          <Card title="Canal de Envio" subtitle="Selecione o Destinatário">
+            <div className="space-y-2">
+              <button onClick={() => setFormType('PAIS')} className={`w-full p-3 rounded-lg text-left text-sm font-bold flex items-center justify-between border ${formType === 'PAIS' ? 'bg-blue-50 border-blue-200 text-blue-700' : 'bg-white border-slate-200 text-slate-500'}`}>
+                Responsáveis / Pais <Send size={16} />
+              </button>
+              <button onClick={() => setFormType('PROFS')} className={`w-full p-3 rounded-lg text-left text-sm font-bold flex items-center justify-between border ${formType === 'PROFS' ? 'bg-blue-50 border-blue-200 text-blue-700' : 'bg-white border-slate-200 text-slate-500'}`}>
+                Professores / Servidores <Users size={16} />
+              </button>
+              <button onClick={() => setFormType('FALTOSO')} className={`w-full p-3 rounded-lg text-left text-sm font-bold flex items-center justify-between border ${formType === 'FALTOSO' ? 'bg-amber-50 border-amber-200 text-amber-700' : 'bg-white border-slate-200 text-slate-500'}`}>
+                Aluno Faltoso (Res. 5234) <AlertTriangle size={16} />
+              </button>
+            </div>
+          </Card>
+        </div>
+
+        <div className="lg:col-span-2">
+          <Card title={formType === 'PAIS' ? "Notificar Responsável" : formType === 'PROFS' ? "Comunicação Interna" : "Registro de Evasão (Faltoso)"}>
+            <form className="space-y-4" onSubmit={sendWhatsApp}>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <label className="text-[10px] font-bold text-slate-400 uppercase">Nome Completo</label>
+                  <input name="aluno" required className="w-full p-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-blue-500" placeholder="Digite o nome..." />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[10px] font-bold text-slate-400 uppercase">Turma / MASP</label>
+                  <input name="referencia" className="w-full p-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-blue-500" placeholder="Ex: 1º Ano A" />
+                </div>
+              </div>
+              <div className="space-y-1">
+                <label className="text-[10px] font-bold text-slate-400 uppercase">Motivo / Descrição</label>
+                <textarea name="motivo" rows="4" className="w-full p-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-blue-500" placeholder="Descreva a ocorrência detalhadamente..."></textarea>
+              </div>
+              <div className="flex gap-2">
+                <Button type="submit" variant="success" className="flex-1"><Send size={18} /> Enviar via WhatsApp</Button>
+                <Button variant="secondary"><Printer size={18} /> Gerar PDF Formal</Button>
+              </div>
+            </form>
+          </Card>
+        </div>
+      </div>
+    );
+  };
+
+  const ProfessorAlertModule = () => (
+    <div className="space-y-6">
+      <Card title="Novo Alerta para Gestão" subtitle="Envio de Ocorrência Pedagógica ou Disciplinar">
+        <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); alert("Alerta Enviado com Sucesso!"); }}>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="space-y-1">
+              <label className="text-[10px] font-bold text-slate-400 uppercase">Nome do Estudante</label>
+              <input required className="w-full p-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div className="space-y-1">
+              <label className="text-[10px] font-bold text-slate-400 uppercase">Turma</label>
+              <input required className="w-full p-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div className="space-y-1">
+              <label className="text-[10px] font-bold text-slate-400 uppercase">Tipo de Ocorrência</label>
+              <select className="w-full p-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-blue-500">
+                <option>Indisciplina</option>
+                <option>Saúde / Mal-estar</option>
+                <option>Dificuldade de Aprendizagem</option>
+                <option>Conflito entre Pares</option>
+                <option>Outros</option>
+              </select>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-1">
+              <label className="text-[10px] font-bold text-slate-400 uppercase">Grau de Urgência (Matriz Eisenhower)</label>
+              <select className="w-full p-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="ALTA">Alta (Fazer Agora)</option>
+                <option value="MEDIA">Média (Planejar)</option>
+                <option value="BAIXA">Baixa (Acompanhar)</option>
+              </select>
+            </div>
+            <div className="space-y-1">
+              <label className="text-[10px] font-bold text-slate-400 uppercase">Grau de Importância</label>
+              <select className="w-full p-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="ALTA">Alta</option>
+                <option value="MEDIA">Média</option>
+                <option value="BAIXA">Baixa</option>
+              </select>
+            </div>
+          </div>
+          <div className="space-y-1">
+            <label className="text-[10px] font-bold text-slate-400 uppercase">Relato do Professor</label>
+            <textarea rows="4" className="w-full p-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-blue-500" placeholder="Descreva os fatos de forma objetiva..."></textarea>
+          </div>
+          <Button type="submit" className="w-full"><Send size={18} /> Enviar Alerta para Direção</Button>
+        </form>
+      </Card>
+
+      <Card title="Meus Alertas Enviados" subtitle="Acompanhamento de Status">
+        <div className="space-y-2">
+          {alerts.filter(a => a.professor === 'Marcos').length > 0 ? (
+             alerts.map(a => (
+               <div key={a.id} className="flex items-center justify-between p-3 bg-slate-50 rounded-lg border border-slate-100">
+                 <div>
+                   <span className="text-xs font-bold text-slate-800">{a.aluno}</span>
+                   <p className="text-[10px] text-slate-500">{a.turma} • {a.tipo}</p>
+                 </div>
+                 <Badge status={a.status}>{a.status}</Badge>
+               </div>
+             ))
+          ) : (
+            <p className="text-sm text-slate-400 text-center py-4">Nenhum alerta enviado recentemente.</p>
+          )}
+        </div>
+      </Card>
     </div>
+  );
 
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, collection, addDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+  const ExternalLinksModule = () => (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <Card title="Planilha de Impressão" subtitle="Controle Pedagógico">
+        <div className="aspect-[4/3] rounded-lg border overflow-hidden bg-slate-100 relative group">
+          <iframe 
+            src="https://docs.google.com/spreadsheets/d/1zRPNqG4eYYTg0d2JAV5QRbAaogbzilyiHKlJr-jMV1k/edit?usp=sharing" 
+            className="w-full h-full border-none"
+          />
+          <div className="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+            <a href="https://docs.google.com/spreadsheets/d/1zRPNqG4eYYTg0d2JAV5QRbAaogbzilyiHKlJr-jMV1k/edit" target="_blank" rel="noreferrer">
+              <Button variant="primary">Abrir em Nova Aba</Button>
+            </a>
+          </div>
+        </div>
+      </Card>
+      
+      <div className="space-y-6">
+        <Card title="Formulários Rápidos" subtitle="Serviços ao Professor">
+          <div className="space-y-3">
+            <a href="https://forms.gle/cFoS85SAny6owsGz5" target="_blank" rel="noreferrer" className="block p-4 border border-blue-100 bg-blue-50 rounded-xl hover:bg-blue-100 transition-colors">
+              <div className="flex items-center gap-4">
+                <FileSpreadsheet className="text-blue-600" />
+                <div>
+                  <h4 className="text-sm font-bold text-blue-900">Solicitação de Impressão</h4>
+                  <p className="text-[10px] text-blue-700">Envie seus arquivos para a secretaria.</p>
+                </div>
+              </div>
+            </a>
+            <a href="https://drive.google.com/drive/u/0/folders/12mfSfDAiveR0Vvfux9Xj1kkhaEVt1XWb" target="_blank" rel="noreferrer" className="block p-4 border border-emerald-100 bg-emerald-50 rounded-xl hover:bg-emerald-100 transition-colors">
+              <div className="flex items-center gap-4">
+                <Users className="text-emerald-600" />
+                <div>
+                  <h4 className="text-sm font-bold text-emerald-900">Google Drive da Escola</h4>
+                  <p className="text-[10px] text-emerald-700">Acesso a planejamentos e documentos.</p>
+                </div>
+              </div>
+            </a>
+          </div>
+        </Card>
+        
+        <Card title="Legislação e Normas" subtitle="Links Oficiais">
+          <ul className="space-y-2 text-sm text-slate-600">
+            <li className="flex items-center gap-2 hover:text-blue-600 cursor-pointer"><ShieldCheck size={14}/> Resolução SEE Nº 5.234/2026</li>
+            <li className="flex items-center gap-2 hover:text-blue-600 cursor-pointer"><ShieldCheck size={14}/> Regimento Escolar Interno</li>
+            <li className="flex items-center gap-2 hover:text-blue-600 cursor-pointer"><ShieldCheck size={14}/> Calendário Escolar MG 2024</li>
+          </ul>
+        </Card>
+      </div>
+    </div>
+  );
 
-        const firebaseConfig = JSON.parse(__firebase_config);
-        const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
-        const db = getFirestore(app);
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'portal-giarola-final';
-
-        let professoresCadastrados = [
-            { masp: '13391222', pass: 'sede104', nome: 'Maximiliano Garcia' }
-        ];
-        let currentUser = null;
-
-        onAuthStateChanged(auth, (u) => {
-            if (!u) signInAnonymously(auth);
-            lucide.createIcons();
-        });
-
-        window.showView = (id) => {
-            document.querySelectorAll('section').forEach(s => s.classList.add('hidden'));
-            document.getElementById(`view-${id}`).classList.remove('hidden');
-            lucide.createIcons();
-        };
-
-        window.logout = () => {
-            currentUser = null;
-            document.getElementById('user-info').classList.add('hidden');
-            showView('home');
-        };
-
-        window.closeModal = () => document.getElementById('modal-success').classList.add('hidden');
-
-        // Cadastro
-        document.getElementById('form-prof-cadastro').onsubmit = (e) => {
-            e.preventDefault();
-            const novo = {
-                nome: document.getElementById('reg-nome').value,
-                masp: document.getElementById('reg-masp').value,
-                pass: document.getElementById('reg-pass').value
-            };
-            professoresCadastrados.push(novo);
-            document.getElementById('modal-msg').innerText = "Conta criada com sucesso!";
-            document.getElementById('modal-success').classList.remove('hidden');
-            showView('login-professor');
-        };
-
-        // Login
-        document.getElementById('form-prof-login').onsubmit = (e) => {
-            e.preventDefault();
-            const masp = document.getElementById('login-prof-masp').value;
-            const pass = document.getElementById('login-prof-pass').value;
-            const prof = professoresCadastrados.find(p => p.masp === masp && p.pass === pass);
+  // --- RENDERIZAÇÃO DO LOGIN ---
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4 selection:bg-blue-500 selection:text-white">
+        <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col md:flex-row border border-slate-700">
+          <div className="md:w-full p-8 md:p-12">
+            <div className="text-center mb-10">
+              <div className="w-20 h-20 bg-blue-700 rounded-3xl flex items-center justify-center mx-auto mb-6 text-white shadow-xl shadow-blue-500/20 rotate-3">
+                <GraduationCap size={44} />
+              </div>
+              <h1 className="text-3xl font-black text-slate-900 tracking-tight">EECLGC</h1>
+              <p className="text-slate-500 font-medium text-sm">Escola Estadual Cônego Luiz Giarola Carlos</p>
+              <div className="h-1 w-12 bg-blue-600 mx-auto mt-4 rounded-full"></div>
+            </div>
             
-            if (prof) {
-                currentUser = prof;
-                document.getElementById('user-info').classList.remove('hidden');
-                document.getElementById('user-display-name').innerText = prof.nome;
-                document.getElementById('user-role-badge').innerText = "Docente";
-                showView('professor');
-            } else {
-                alert("Dados incorretos.");
-            }
-        };
+            <form className="space-y-5" onSubmit={handleLogin}>
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-400 uppercase ml-1">Usuário / MASP</label>
+                <input name="login" required className="w-full px-5 py-4 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-600 transition-all text-slate-800 placeholder:text-slate-300 font-medium" placeholder="Ex: 31015334" />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-400 uppercase ml-1">Senha de Acesso</label>
+                <input name="password" type="password" required className="w-full px-5 py-4 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-600 transition-all text-slate-800 placeholder:text-slate-300 font-medium" placeholder="••••••••" />
+              </div>
+              <Button type="submit" className="w-full py-5 text-lg font-black rounded-2xl mt-4">ENTRAR NO SISTEMA</Button>
+            </form>
+            
+            <div className="mt-10 flex flex-col items-center gap-4 border-t border-slate-100 pt-8">
+               <p className="text-xs text-slate-400 font-medium">Esqueceu sua senha ou não possui acesso?</p>
+               <div className="flex gap-4">
+                  <button onClick={() => alert("Entre em contato com a secretaria.")} className="text-blue-600 font-bold text-xs hover:underline uppercase tracking-widest">Solicitar Cadastro</button>
+                  <span className="text-slate-200">|</span>
+                  <button className="text-slate-400 font-bold text-xs hover:underline uppercase tracking-widest">Suporte TI</button>
+               </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
-        // Alertas
-        document.getElementById('form-alert-prof').onsubmit = async (e) => {
-            e.preventDefault();
-            const data = {
-                tipo: document.getElementById('alert-type').value,
-                aluno: document.getElementById('alert-aluno').value,
-                obs: document.getElementById('alert-obs').value,
-                prof: currentUser.nome,
-                date: new Date().toLocaleString()
-            };
-            try {
-                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'alertas'), data);
-                document.getElementById('modal-msg').innerText = "Alerta enviado para a direção.";
-                document.getElementById('modal-success').classList.remove('hidden');
-                e.target.reset();
-            } catch (err) { alert("Erro ao enviar."); }
-        };
-    </script>
-</body>
-</html>
+  // --- RENDERIZAÇÃO DA ESTRUTURA LOGADA (SIDEBAR + MAIN) ---
+  return (
+    <div className="min-h-screen bg-slate-50 flex font-sans selection:bg-blue-100 selection:text-blue-900">
+      {/* Botão Mobile */}
+      <button className="lg:hidden fixed bottom-6 right-6 z-50 bg-blue-700 text-white p-4 rounded-full shadow-2xl" onClick={() => setSidebarOpen(!isSidebarOpen)}>
+        {isSidebarOpen ? <X /> : <Menu />}
+      </button>
+
+      {/* Sidebar Principal */}
+      <aside className={`fixed lg:static inset-y-0 left-0 z-40 w-72 bg-white border-r border-slate-200 transform transition-all duration-300 ease-in-out ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:w-0 lg:opacity-0'}`}>
+        <div className="h-full flex flex-col p-6">
+          <div className="flex items-center gap-3 mb-12 px-2">
+            <div className="w-10 h-10 bg-blue-700 rounded-xl flex items-center justify-center text-white shadow-lg shadow-blue-500/30">
+              <GraduationCap size={24} />
+            </div>
+            <div>
+              <h1 className="text-xl font-black text-slate-900 tracking-tighter">SISTEMA <span className="text-blue-700">GC</span></h1>
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Módulo Interno</p>
+            </div>
+          </div>
+
+          <nav className="flex-1 space-y-1">
+            <p className="text-[10px] font-black text-slate-400 uppercase px-3 mb-2 tracking-widest">Menu Principal</p>
+            <button onClick={() => setView('dashboard')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all ${view === 'dashboard' ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/20' : 'text-slate-500 hover:bg-slate-100'}`}>
+              <LayoutDashboard size={20} /> Dashboard
+            </button>
+            
+            {user.role === 'DIRECAO' && (
+              <>
+                <button onClick={() => setView('os')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all ${view === 'os' ? 'bg-blue-600 text-white' : 'text-slate-500 hover:bg-slate-100'}`}>
+                  <ClipboardList size={20} /> Ordem de Serviço
+                </button>
+                <button onClick={() => setView('notifications')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all ${view === 'notifications' ? 'bg-blue-600 text-white' : 'text-slate-500 hover:bg-slate-100'}`}>
+                  <Send size={20} /> Central de Notificações
+                </button>
+                <button onClick={() => setView('direcao')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all ${view === 'direcao' ? 'bg-blue-600 text-white' : 'text-slate-500 hover:bg-slate-100'}`}>
+                  <UserCheck size={20} /> Aprovação de Perfis
+                </button>
+              </>
+            )}
+
+            {(user.role === 'PEDAGOGICO' || user.role === 'DIRECAO') && (
+              <button onClick={() => setView('pedagogico')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all ${view === 'pedagogico' ? 'bg-blue-600 text-white' : 'text-slate-500 hover:bg-slate-100'}`}>
+                <GraduationCap size={20} /> Ação Pedagógica
+              </button>
+            )}
+
+            {user.role === 'PROFESSOR' && (
+              <button onClick={() => setView('professor')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all ${view === 'professor' ? 'bg-blue-600 text-white' : 'text-slate-500 hover:bg-slate-100'}`}>
+                <AlertCircle size={20} /> Meus Alertas
+              </button>
+            )}
+
+            <button onClick={() => setView('links')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all ${view === 'links' ? 'bg-blue-600 text-white' : 'text-slate-500 hover:bg-slate-100'}`}>
+              <ExternalLink size={20} /> Documentos & Links
+            </button>
+          </nav>
+
+          <div className="mt-auto pt-6 border-t border-slate-100">
+            <div className="bg-slate-50 p-4 rounded-2xl mb-4 border border-slate-100">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 font-black border-2 border-white shadow-sm uppercase">
+                  {user.name.charAt(0)}
+                </div>
+                <div className="overflow-hidden">
+                  <p className="text-xs font-black text-slate-800 truncate">{user.name}</p>
+                  <Badge status={user.role}>{user.role}</Badge>
+                </div>
+              </div>
+            </div>
+            <button onClick={() => setUser(null)} className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold text-red-600 hover:bg-red-50 transition-colors">
+              <LogOut size={20} /> Sair do Sistema
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      {/* Área Principal de Conteúdo */}
+      <main className="flex-1 flex flex-col h-screen overflow-hidden">
+        <header className="bg-white border-b border-slate-200 px-8 py-5 flex items-center justify-between z-30">
+          <div className="flex items-center gap-4">
+             <div className="hidden lg:block">
+               <h2 className="text-sm font-black text-slate-800 uppercase tracking-tighter">
+                 {view === 'dashboard' && 'Visão Estratégica'}
+                 {view === 'os' && 'Módulo de Infraestrutura'}
+                 {view === 'notifications' && 'Comunicação Oficial'}
+                 {view === 'links' && 'Repositório Digital'}
+                 {view === 'direcao' && 'Gestão de Identidade'}
+                 {view === 'professor' && 'Relatório de Sala'}
+                 {view === 'pedagogico' && 'Acompanhamento Discente'}
+               </h2>
+               <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">{ESCOLA_NOME}</p>
+             </div>
+          </div>
+          <div className="flex items-center gap-4">
+            <div className="text-right hidden sm:block">
+              <p className="text-[10px] font-black text-slate-800">{new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' })}</p>
+              <p className="text-[10px] text-slate-400 font-bold uppercase">Barroso - MG</p>
+            </div>
+            <div className="w-px h-8 bg-slate-200 mx-2"></div>
+            <div className="flex gap-2">
+              <button className="p-2 text-slate-400 hover:text-blue-600 transition-colors" title="Ver Histórico de Ações"><History size={20}/></button>
+              <button className="p-2 text-slate-400 hover:text-blue-600 transition-colors" title="Alertas do Sistema"><AlertTriangle size={20}/></button>
+            </div>
+          </div>
+        </header>
+
+        <div className="flex-1 overflow-y-auto p-8 bg-slate-50/50">
+          <div className="max-w-7xl mx-auto animate-in fade-in slide-in-from-bottom-2 duration-500">
+            {view === 'dashboard' && <Dashboard />}
+            {view === 'os' && <OSModule />}
+            {view === 'notifications' && <NotificationsModule />}
+            {view === 'links' && <ExternalLinksModule />}
+            {view === 'professor' && <ProfessorAlertModule />}
+            {view === 'pedagogico' && <NotificationsModule />} {/* Reusando componente com filtros pedagogicos */}
+            {view === 'direcao' && (
+              <Card title="Gestão de Cadastros" subtitle="Aprovação e Controle de MASP">
+                <div className="text-center py-20 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200">
+                  <UserCheck className="mx-auto mb-4 text-slate-300" size={60} />
+                  <h3 className="text-lg font-bold text-slate-800">Tudo em dia!</h3>
+                  <p className="text-sm text-slate-400">Nenhum novo pedido de acesso pendente de aprovação.</p>
+                </div>
+              </Card>
+            )}
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
