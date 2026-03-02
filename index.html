@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal EE Cônego Luiz Giarola Carlos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .bg-mg { background-color: #b91c1c; }
+        .text-mg { color: #b91c1c; }
+        .card-shadow { box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05); }
+        
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
+        .calendar-day { min-height: 80px; transition: all 0.2s; }
+        .has-event { border-top: 3px solid #2563eb; background-color: #eff6ff; }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+
+    <!-- Cabeçalho -->
+    <header class="bg-white border-b-4 border-mg sticky top-0 z-50 px-6 py-4 shadow-sm">
+        <div class="container mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-4 cursor-pointer" onclick="showView('home')">
+                <div class="bg-mg p-2 rounded-lg text-white">
+                    <i data-lucide="graduation-cap" class="w-8 h-8"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-black uppercase tracking-tighter leading-none">EE CÔNEGO LUIZ GIAROLA CARLOS</h1>
+                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-1">SRE BARBACENA • MINAS GERAIS</p>
+                </div>
+            </div>
+            <div id="user-info" class="hidden flex items-center gap-4">
+                <div class="flex flex-col items-end">
+                    <span id="user-display-name" class="text-xs font-bold uppercase text-gray-500 bg-gray-100 px-3 py-1 rounded-full"></span>
+                    <span id="user-role-badge" class="text-[8px] font-black uppercase tracking-widest text-mg mt-1"></span>
+                </div>
+                <button onclick="logout()" class="text-red-600 hover:text-red-800 transition-transform active:scale-95">
+                    <i data-lucide="log-out" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8">
+        
+        <!-- HOME - Seleção de Perfil -->
+        <section id="view-home" class="max-w-4xl mx-auto py-12">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-black text-slate-800 mb-4 uppercase tracking-tighter">Portal de Gestão Integrada</h2>
+                <p class="text-slate-500 font-medium italic">Selecione o seu perfil de acesso</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div onclick="showView('login-direcao')" class="bg-white p-10 rounded-[2.5rem] card-shadow border border-gray-100 hover:border-mg transition-all cursor-pointer group">
+                    <div class="bg-red-50 w-16 h-16 rounded-2xl flex items-center justify-center mb-6 group-hover:bg-mg transition-colors text-mg group-hover:text-white">
+                        <i data-lucide="shield-check" class="w-8 h-8"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-2 text-slate-800 uppercase tracking-tight">Direção e Gestão</h3>
+                    <p class="text-gray-500 text-sm">Aprovações, Comunicados e Ordens de Serviço.</p>
+                </div>
+                <div onclick="showView('login-professor')" class="bg-white p-10 rounded-[2.5rem] card-shadow border border-gray-100 hover:border-blue-600 transition-all cursor-pointer group">
+                    <div class="bg-blue-50 w-16 h-16 rounded-2xl flex items-center justify-center mb-6 group-hover:bg-blue-600 transition-colors text-blue-600 group-hover:text-white">
+                        <i data-lucide="users" class="w-8 h-8"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-2 text-slate-800 uppercase tracking-tight">Corpo Docente</h3>
+                    <p class="text-gray-500 text-sm">Acesso ao Módulo, Alertas e Impressão.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- LOGIN PROFESSOR -->
+        <section id="view-login-professor" class="hidden max-w-md mx-auto py-10">
+            <div class="bg-white p-10 rounded-[2.5rem] card-shadow text-center">
+                <i data-lucide="user-square" class="w-12 h-12 mx-auto mb-6 text-blue-600"></i>
+                <h2 class="text-2xl font-black uppercase mb-8">Login Professor</h2>
+                <form id="form-prof-login" class="space-y-4">
+                    <input type="text" id="login-prof-masp" placeholder="MASP" class="w-full px-6 py-4 rounded-2xl bg-gray-50 border outline-none" required>
+                    <input type="password" id="login-prof-pass" placeholder="Senha" class="w-full px-6 py-4 rounded-2xl bg-gray-50 border outline-none" required>
+                    <button type="submit" class="w-full bg-blue-600 text-white font-bold py-4 rounded-2xl uppercase shadow-lg shadow-blue-200">Entrar</button>
+                    <div class="pt-4 border-t border-gray-100 mt-4">
+                        <p class="text-[10px] text-gray-400 font-bold uppercase mb-2">Novo por aqui?</p>
+                        <button type="button" onclick="showView('cadastro-professor')" class="text-blue-600 text-xs font-bold uppercase hover:underline">Cadastrar Novo Professor</button>
+                    </div>
+                    <button type="button" onclick="showView('home')" class="text-gray-400 text-[11px] font-bold uppercase block mx-auto mt-4">Voltar</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- CADASTRO PROFESSOR -->
+        <section id="view-cadastro-professor" class="hidden max-w-md mx-auto py-10">
+            <div class="bg-white p-10 rounded-[2.5rem] card-shadow text-center">
+                <i data-lucide="user-plus" class="w-12 h-12 mx-auto mb-6 text-green-600"></i>
+                <h2 class="text-2xl font-black uppercase mb-2">Novo Cadastro</h2>
+                <p class="text-xs text-gray-400 mb-8 font-medium italic">Parametrize seu acesso ao módulo</p>
+                <form id="form-prof-cadastro" class="space-y-4 text-left">
+                    <div>
+                        <label class="text-[10px] font-black uppercase text-gray-400 ml-4 mb-1 block">Nome Completo</label>
+                        <input type="text" id="reg-nome" placeholder="Ex: Maria Silva" class="w-full px-6 py-4 rounded-2xl bg-gray-50 border outline-none" required>
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-black uppercase text-gray-400 ml-4 mb-1 block">MASP</label>
+                        <input type="text" id="reg-masp" placeholder="0000000-0" class="w-full px-6 py-4 rounded-2xl bg-gray-50 border outline-none" required>
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-black uppercase text-gray-400 ml-4 mb-1 block">Senha de Acesso</label>
+                        <input type="password" id="reg-pass" placeholder="Crie uma senha" class="w-full px-6 py-4 rounded-2xl bg-gray-50 border outline-none" required>
+                    </div>
+                    <button type="submit" class="w-full bg-green-600 text-white font-bold py-4 rounded-2xl uppercase shadow-lg shadow-green-100 mt-4">Finalizar Cadastro</button>
+                    <button type="button" onclick="showView('login-professor')" class="text-gray-400 text-[11px] font-bold uppercase block mx-auto mt-4 text-center w-full">Cancelar</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- DASHBOARD PROFESSOR -->
+        <section id="view-professor" class="hidden space-y-8">
+            <div class="bg-blue-600 text-white p-10 rounded-[3rem] shadow-xl flex flex-col md:flex-row justify-between items-center gap-6">
+                <div class="text-center md:text-left">
+                    <h2 class="text-4xl font-black uppercase tracking-tighter italic">Espaço Docente</h2>
+                    <p class="opacity-80 font-medium italic">Bem-vindo(a) ao seu painel de apoio pedagógico</p>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <div class="lg:col-span-8 space-y-8">
+                    <!-- CALENDÁRIO -->
+                    <div class="bg-white p-8 rounded-[2.5rem] border card-shadow">
+                        <div class="flex justify-between items-center mb-8">
+                            <h3 class="text-xl font-black uppercase flex items-center gap-2">
+                                <i data-lucide="calendar-days" class="text-blue-600"></i> Cronograma de Módulo
+                            </h3>
+                            <div class="flex gap-2 text-[10px] font-bold uppercase">
+                                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-blue-600"></span> Módulo 17:15</span>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-50 rounded-3xl p-6 border border-slate-100">
+                            <h4 class="font-black text-slate-800 uppercase tracking-tighter mb-4 text-center">Março 2026</h4>
+                            <div class="calendar-grid border-l border-t border-slate-200 rounded-lg overflow-hidden bg-white">
+                                <div class="p-2 text-center text-[10px] font-black bg-slate-100 border-r border-b uppercase">D</div>
+                                <div class="p-2 text-center text-[10px] font-black bg-slate-100 border-r border-b uppercase">S</div>
+                                <div class="p-2 text-center text-[10px] font-black bg-slate-100 border-r border-b uppercase">T</div>
+                                <div class="p-2 text-center text-[10px] font-black bg-slate-100 border-r border-b uppercase">Q</div>
+                                <div class="p-2 text-center text-[10px] font-black bg-slate-100 border-r border-b uppercase">Q</div>
+                                <div class="p-2 text-center text-[10px] font-black bg-slate-100 border-r border-b uppercase">S</div>
+                                <div class="p-2 text-center text-[10px] font-black bg-slate-100 border-r border-b uppercase">S</div>
+                                
+                                <!-- Dias de Março/26 -->
+                                <div class="calendar-day p-2 border-r border-b text-slate-300">1</div>
+                                <div class="calendar-day p-2 border-r border-b">2</div>
+                                <div class="calendar-day p-2 border-r border-b">3</div>
+                                <div class="calendar-day p-2 border-r border-b">4</div>
+                                <div class="calendar-day p-2 border-r border-b">5</div>
+                                <div class="calendar-day p-2 border-r border-b">6</div>
+                                <div class="calendar-day p-2 border-r border-b">7</div>
+                                <div class="calendar-day p-2 border-r border-b">8</div>
+                                <div class="calendar-day p-2 border-r border-b has-event">
+                                    <span class="text-xs font-bold">9</span>
+                                    <div class="text-[7px] bg-blue-600 text-white p-1 rounded mt-1 font-black uppercase">MÓDULO</div>
+                                </div>
+                                <div class="calendar-day p-2 border-r border-b">10</div>
+                                <div class="calendar-day p-2 border-r border-b text-slate-400">...</div>
+                                <div class="calendar-day p-2 border-r border-b has-event">
+                                    <span class="text-xs font-bold">23</span>
+                                    <div class="text-[7px] bg-blue-600 text-white p-1 rounded mt-1 font-black uppercase">MÓDULO</div>
+                                </div>
+                                <!-- Mais dias omitidos para brevidade no exemplo -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sistema de Alertas -->
+                    <div class="bg-white p-8 rounded-[2.5rem] border card-shadow">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="text-xl font-black uppercase flex items-center gap-2">
+                                <i data-lucide="bell-ring" class="text-red-500"></i> Registro de Ocorrência
+                            </h3>
+                        </div>
+                        <form id="form-alert-prof" class="space-y-4">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <select id="alert-type" class="w-full p-4 bg-gray-50 border rounded-2xl outline-none font-bold text-sm" required>
+                                    <option value="">Tipo de Ocorrência</option>
+                                    <option value="Conflito">Conflito entre Alunos</option>
+                                    <option value="Saúde">Problema de Saúde</option>
+                                    <option value="Evasão">Alerta de Infrequência</option>
+                                </select>
+                                <input type="text" id="alert-aluno" placeholder="Nome do Aluno" class="w-full p-4 bg-gray-50 border rounded-2xl outline-none text-sm">
+                            </div>
+                            <textarea id="alert-obs" placeholder="Descreva o ocorrido..." rows="3" class="w-full p-4 bg-gray-50 border rounded-2xl outline-none text-sm" required></textarea>
+                            <button type="submit" class="w-full bg-red-600 text-white font-black py-4 rounded-2xl uppercase text-xs shadow-lg shadow-red-100 flex items-center justify-center gap-2">
+                                <i data-lucide="send" class="w-4 h-4"></i> Enviar Alerta à Gestão
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Barra Lateral -->
+                <div class="lg:col-span-4 space-y-8">
+                    <div class="bg-white p-8 rounded-[2.5rem] border card-shadow text-center">
+                        <div class="bg-slate-100 w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                            <i data-lucide="printer" class="w-8 h-8 text-slate-800"></i>
+                        </div>
+                        <h3 class="text-lg font-black uppercase mb-2">Solicitar Impressão</h3>
+                        <a href="https://forms.gle/cFoS85SAny6owsGz5" target="_blank" class="block w-full bg-slate-900 text-white font-black py-4 rounded-2xl uppercase text-[10px] tracking-widest shadow-lg shadow-slate-200 mt-4">
+                            Acessar Formulário
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modal de Sucesso -->
+    <div id="modal-success" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+        <div class="bg-white p-10 rounded-[3rem] max-w-sm w-full text-center card-shadow">
+            <div class="w-20 h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-6">
+                <i data-lucide="check-circle-2" class="w-10 h-10"></i>
+            </div>
+            <h3 class="text-2xl font-black uppercase mb-2">Concluído!</h3>
+            <p id="modal-msg" class="text-slate-500 text-sm mb-8"></p>
+            <button onclick="closeModal()" class="w-full bg-slate-900 text-white font-black py-4 rounded-2xl uppercase">Entendido</button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'portal-giarola-final';
+
+        let professoresCadastrados = [
+            { masp: '13391222', pass: 'sede104', nome: 'Maximiliano Garcia' }
+        ];
+        let currentUser = null;
+
+        onAuthStateChanged(auth, (u) => {
+            if (!u) signInAnonymously(auth);
+            lucide.createIcons();
+        });
+
+        window.showView = (id) => {
+            document.querySelectorAll('section').forEach(s => s.classList.add('hidden'));
+            document.getElementById(`view-${id}`).classList.remove('hidden');
+            lucide.createIcons();
+        };
+
+        window.logout = () => {
+            currentUser = null;
+            document.getElementById('user-info').classList.add('hidden');
+            showView('home');
+        };
+
+        window.closeModal = () => document.getElementById('modal-success').classList.add('hidden');
+
+        // Cadastro
+        document.getElementById('form-prof-cadastro').onsubmit = (e) => {
+            e.preventDefault();
+            const novo = {
+                nome: document.getElementById('reg-nome').value,
+                masp: document.getElementById('reg-masp').value,
+                pass: document.getElementById('reg-pass').value
+            };
+            professoresCadastrados.push(novo);
+            document.getElementById('modal-msg').innerText = "Conta criada com sucesso!";
+            document.getElementById('modal-success').classList.remove('hidden');
+            showView('login-professor');
+        };
+
+        // Login
+        document.getElementById('form-prof-login').onsubmit = (e) => {
+            e.preventDefault();
+            const masp = document.getElementById('login-prof-masp').value;
+            const pass = document.getElementById('login-prof-pass').value;
+            const prof = professoresCadastrados.find(p => p.masp === masp && p.pass === pass);
+            
+            if (prof) {
+                currentUser = prof;
+                document.getElementById('user-info').classList.remove('hidden');
+                document.getElementById('user-display-name').innerText = prof.nome;
+                document.getElementById('user-role-badge').innerText = "Docente";
+                showView('professor');
+            } else {
+                alert("Dados incorretos.");
+            }
+        };
+
+        // Alertas
+        document.getElementById('form-alert-prof').onsubmit = async (e) => {
+            e.preventDefault();
+            const data = {
+                tipo: document.getElementById('alert-type').value,
+                aluno: document.getElementById('alert-aluno').value,
+                obs: document.getElementById('alert-obs').value,
+                prof: currentUser.nome,
+                date: new Date().toLocaleString()
+            };
+            try {
+                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'alertas'), data);
+                document.getElementById('modal-msg').innerText = "Alerta enviado para a direção.";
+                document.getElementById('modal-success').classList.remove('hidden');
+                e.target.reset();
+            } catch (err) { alert("Erro ao enviar."); }
+        };
+    </script>
+</body>
+</html>
